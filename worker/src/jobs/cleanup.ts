@@ -21,7 +21,7 @@ export async function cleanup() {
 /** Meldet, wenn eine Quelle seit über einem Tag nicht mehr funktioniert (z. B. weil eine Webseite umgebaut wurde) */
 async function healthAlerts() {
   const sql = await db();
-  const homeOnly = ['amazon', 'amazon_fr', 'amazon_it', 'amazon_es', 'amazon_nl', 'geizhals'];
+  const homeOnly = ['amazon', 'amazon_fr', 'amazon_it', 'amazon_es', 'amazon_nl', 'geizhals', 'billiger'];
   const bad = await sql`select source, last_ok_at, last_error from kb_source_health
     where last_error_at > now() - interval '6 hours' and (last_ok_at is null or last_ok_at < now() - interval '24 hours')
       and ok_count + error_count > 3`;

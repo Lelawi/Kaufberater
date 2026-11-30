@@ -108,6 +108,7 @@ async function fetchOffers(l: ListingRef): Promise<OfferData[]> {
 }
 
 export const billigerAdapter: SourceAdapter = {
-  key: 'billiger', label: 'billiger.de', kind: 'aggregator', countries: ['DE'], minDelayMs: 3000,
+  // Seit 5.11.2026 sperrt billiger.de die GitHub-Rechner (403) → nur noch mit Heim-Rechner
+  key: 'billiger', label: 'billiger.de', kind: 'aggregator', countries: ['DE'], minDelayMs: 3000, needsHome: true,
   search, fetch: fetchOffers,
 };

@@ -11,6 +11,7 @@ import { plausibleOffers, PRICE_ERROR } from '../util/plausible.ts';
 import { fmtEur, parsePrice } from '../util/money.ts';
 import { createAlert } from './alerts.ts';
 import { IS_HOME } from '../adapters/registry.ts';
+const sourceNeedsHome = (a: { needsHome?: boolean }) => a.needsHome === true;
 import { packSize } from '../util/pack.ts';
 
 export async function runQuickChecks(deadline: number) {
@@ -77,7 +78,7 @@ async function check(input: string, userId: string) {
   const sources = [
     { src: 'idealo', search: async () => parseIdealoSearch((await fetchPage(`https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=${encodeURIComponent((model ?? name).slice(0, 80))}`, { minDelayMs: 3000 })).text, q), ad: idealoAdapter },
     { src: 'billiger', search: () => billigerAdapter.search!(q), ad: billigerAdapter },
-  ];
+  ].filter((s) => IS_HOME || !sourceNeedsHome(s.ad));
   await Promise.all(sources.map(async (s) => {
     try {
       const cands = (await s.search()).filter((c) => c.score >= 0.75 && strong(c.reason)).sort((a, b) => b.score - a.score);
