@@ -128,3 +128,12 @@ test('Analyse-Schwellen plausibilisieren', () => {
   // ohne Verlauf → unverändert
   assert.deepEqual(clampThresholds({ good: 105, top: 99, instant: 95 }, { atAnalysis: null, median30: null, low90: null, days90: 0 }, null, nov), { good: 105, top: 99, instant: 95 });
 });
+
+test('Schwellen folgen aktuellen Deals (Winbot 30.11.)', () => {
+  const t = clampThresholds({ good: 409, top: 399, instant: 385 },
+    { atAnalysis: 399.99, median30: 398, median14: 395, low90: 389.99, days90: 60, deals30: [488, 499, 367.2, 339, 325.68] }, 'falling');
+  assert.ok(t.good! <= 383.15 && t.top === 339 && t.instant! <= 328.94, JSON.stringify(t));
+  // ohne Deals unverändert wie bisher
+  assert.deepEqual(clampThresholds({ good: 90, top: 85, instant: 80 }, { atAnalysis: 100, median30: 102, low90: 96, days90: 60, deals30: [] }, null),
+    { good: 90, top: 85, instant: 80 });
+});

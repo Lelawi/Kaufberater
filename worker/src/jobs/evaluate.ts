@@ -7,6 +7,7 @@ import { isGeneralPromo, namesOtherCategory, promoValue, voucherHints, type Shop
 import { hotWindow, offerMaxAge } from '../util/events.ts';
 import { excludeSqlPatterns } from '../util/match.ts';
 import { effectiveThresholds } from './sanity.ts';
+const num = (x: unknown) => (x == null ? null : Number(x));
 import { cheapestBasket, basketText, type Basket } from '../util/pack.ts';
 import { createAlert, enoughBetter, similarRecentAlert } from './alerts.ts';
 import type { ProductRow } from '../products.ts';
@@ -235,6 +236,12 @@ export async function runEvaluate(opts: { productId?: string } = {}) {
     // Schwellen gelten bei Mengen-Produkten pro Stück, der Höchstpreis für die ganze Menge
     // Analyse-Schwellen plausibilisiert („gut“ nie auf/über dem Normalpreis), nur für diese Bewertung – nicht gespeichert
     const th = await effectiveThresholds(p);
+    // Gesenkte Analyse-Schwellen speichern, damit App/Web die gültigen zeigen (30.11.: zeigte „sofort 385 €“ trotz Deals um 330 €)
+    if (p.threshold_source === 'analysis' && !p.thresholds_manual &&
+        (th.good !== num(p.threshold_good) || th.top !== num(p.threshold_top) || th.instant !== num(p.threshold_instant))) {
+      await sql`update kb_products set threshold_good = ${th.good}, threshold_top = ${th.top}, threshold_instant = ${th.instant}
+                where id = ${p.id} and threshold_source = 'analysis' and not thresholds_manual`;
+    }
     const levels: [string, number | null][] = [['instant', th.instant], ['top', th.top], ['good', th.good ?? (p.max_price ? p.max_price / quantity : null)]];
     const where = (c: Cand) => `${c.o.shop}${c.o.country !== 'DE' ? ` (${c.o.country})` : ''}`;
     const perPiece = multi ? '/Stück' : '';
