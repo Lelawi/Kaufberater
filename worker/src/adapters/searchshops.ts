@@ -29,6 +29,8 @@ export interface SearchShopConfig {
   minDelayMs?: number;
   /** Suchbegriff anpassen (z. B. nur Modellnummer) */
   term?: (q: ProductQuery) => string;
+  /** HTTP-Status, mit dem die Suchseite „keine Treffer“ meldet (OBI: 404) – kein Fehler */
+  emptyStatus?: number[];
 }
 
 /** Treffer aus JSON-LD (ItemList mit Produkten oder einzelne Product-Knoten) */
@@ -99,7 +101,8 @@ export function offerNode(html: string, url: string): OfferData | null {
 export function makeSearchShop(cfg: SearchShopConfig): SourceAdapter {
   const delay = cfg.minDelayMs ?? 4000;
   const searchOnce = async (term: string, q: ProductQuery): Promise<Candidate[]> => {
-    const p = await fetchPage(cfg.searchUrl(term), { country: cfg.country, minDelayMs: delay });
+    const p = await fetchPage(cfg.searchUrl(term), { country: cfg.country, minDelayMs: delay, allowStatus: cfg.emptyStatus });
+    if (cfg.emptyStatus?.includes(p.status)) return [];
     let hits = cfg.parseSearch ? cfg.parseSearch(p.text, cfg.base) : hitsFromJsonLd(p.text, cfg.base);
     if (!hits.length && cfg.productLink) hits = hitsFromLinks(p.text, cfg.base, cfg.productLink);
     // Suche leitet manchmal direkt auf die Produktseite weiter

@@ -8,7 +8,7 @@ import type { DealAdapter, DealData } from './types.ts';
 interface Portal { key: string; label: string; host: string; country: string }
 const PORTALS: Portal[] = [
   { key: 'mydealz', label: 'mydealz', host: 'www.mydealz.de', country: 'DE' },
-  { key: 'preisjaeger', label: 'Preisjäger', host: 'www.preisjaeger.at', country: 'AT' },
+  // preisjaeger.at sperrt seit 3.12.2026 automatische Abrufe (403, auch von zu Hause) → vorerst aus
   { key: 'dealabs', label: 'Dealabs', host: 'www.dealabs.com', country: 'FR' },
   { key: 'chollometro', label: 'Chollometro', host: 'www.chollometro.com', country: 'ES' },
   { key: 'pepperit', label: 'Pepper.it', host: 'www.pepper.it', country: 'IT' },
