@@ -15,7 +15,7 @@ import { homePages } from '../util/http.ts';
 interface DueListing {
   id: string; product_id: string; user_id: string; source: string; country: string; external_id: string; url: string;
   condition: 'new' | 'refurbished' | 'used' | 'bware'; title: string | null; check_interval_minutes: number; error_count: number; last_error: string | null;
-  p_threshold_good: number | null; p_quantity: number | null;
+  p_threshold_good: number | null; p_quantity: number | null; shipping_fallback: number | null;
   p_name: string; p_name_auto: boolean; p_brand: string | null; p_model: string | null; p_ean: string | null; p_terms: string[]; p_exclude: string[];
 }
 
@@ -24,7 +24,7 @@ export async function runChecks(deadline: number, opts: { productId?: string; li
   const blocked = await blockedSources();
   const due = await sql<DueListing[]>`
     select l.id, l.product_id, l.user_id, l.source, l.country, l.external_id, l.url, l.condition, l.title,
-           l.check_interval_minutes, l.error_count, l.last_error,
+           l.check_interval_minutes, l.error_count, l.last_error, l.shipping_fallback,
            p.name as p_name, p.name_auto as p_name_auto, p.brand as p_brand, p.model as p_model, p.ean as p_ean,
            p.search_terms as p_terms, p.exclude_terms as p_exclude, p.threshold_good as p_threshold_good, p.quantity as p_quantity
     from kb_listings l join kb_products p on p.id = l.product_id
@@ -183,6 +183,11 @@ export function absurdPrice(unit: number, median: number | null, thresholdGood: 
   return (median != null && unit > median * 3) || (thresholdGood != null && thresholdGood > 0 && unit > thresholdGood * 20);
 }
 
+/** Versand: Angabe des Shops geht vor (auch 0 €), sonst der am Abfrageziel hinterlegte Betrag */
+export function withShippingFallback(o: OfferData, fallback: number | string | null | undefined): OfferData {
+  return o.shipping == null && fallback != null ? { ...o, shipping: Number(fallback) } : o;
+}
+
 async function saveOffers(l: DueListing, offersIn: OfferData[]) {
   const sql = await db();
   // gleiche Angebots-Kennung nur einmal (günstigstes behalten) – sonst scheitert das Sammel-Speichern
@@ -191,7 +196,8 @@ async function saveOffers(l: DueListing, offersIn: OfferData[]) {
     const cur = byKey.get(o.offerKey);
     if (!cur || o.price + (o.shipping ?? 0) < cur.price + (cur.shipping ?? 0)) byKey.set(o.offerKey, o);
   }
-  const offers = [...byKey.values()];
+  // Möbelhäuser u. a. nennen den Versand nicht in den Produktdaten → hinterlegter Wert des Abfrageziels (24.12.2026)
+  const offers = [...byKey.values()].map((o) => withShippingFallback(o, l.shipping_fallback));
   if (!offers.length) {
     await sql`update kb_offers set gone = true where listing_id = ${l.id} and not gone`;
     return { offers: 0, changes: 0 };

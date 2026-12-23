@@ -47,6 +47,15 @@ export const SHOP_RULES: Record<string, ShopRule> = {
   // Joybuy (JD.com Europa): Suche nur über signierte Schnittstelle → nicht automatisch; Produktseiten haben schema.org-Daten
   'joybuy.de': { name: 'Joybuy', country: 'DE' },
   'aliexpress.com': { name: 'AliExpress', country: 'DE' },
+  // Möbelhäuser (24.12.2026): Versand steht meist nicht in den Produktdaten → kb_listings.shipping_fallback
+  'xxxlutz.de': { name: 'XXXLutz', country: 'DE', needsHome: true },   // 403 von GitHub aus
+  'zurbrueggen.de': { name: 'Zurbrüggen', country: 'DE' },
+  'home24.de': { name: 'home24', country: 'DE' },
+  'segmueller.de': { name: 'Segmüller', country: 'DE' },
+  'moebel-shop.de': { name: 'moebel-shop.de', country: 'DE' },
+  'wohnorama.de': { name: 'Wohnorama', country: 'DE' },
+  'moebel-fundgrube.de': { name: 'Möbel Fundgrube', country: 'DE' },
+  'megasb.de': { name: 'MegaSB', country: 'DE' },
   'ldlc.com': { name: 'LDLC', country: 'FR' },
   'pccomponentes.com': { name: 'PcComponentes', country: 'ES' },
 };
@@ -73,7 +82,7 @@ export function storeName(url: string, base: string | undefined): string | null 
 
 export function parseShopPage(html: string, url: string): OfferData | null {
   const rule = ruleFor(url);
-  const info = extractProduct(html);
+  const info = extractProduct(html, url);
   let price = info?.price ?? null;
   const $ = loadHtml(html);
   if (!price && rule?.price) price = parsePrice($(rule.price).first().text());

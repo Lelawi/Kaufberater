@@ -86,10 +86,11 @@ export function availabilityFrom(v: any): boolean | null {
 }
 
 /** Bestes Produkt aus JSON-LD (bei mehreren: das mit Preis) */
-export function productFromJsonLd(html: string): ProductInfo | null {
+export function productFromJsonLd(html: string, pageUrl?: string): ProductInfo | null {
   const nodes = jsonLdNodes(html);
   const products = nodes.filter((n) => isType(n, 'Product') || isType(n, 'ProductGroup') || (n.offers && n.name));
   let best: ProductInfo | null = null;
+  let own: ProductInfo | null = null;   // Farbvariante, die genau zu dieser Seite gehört
   for (const p of products) {
     const info: ProductInfo = {
       title: str(p.name),
@@ -124,8 +125,19 @@ export function productFromJsonLd(html: string): ProductInfo | null {
     // Nur Euro: 849 USD wurden sonst als 849 € gespeichert (Review 11.11.)
     info.price = info.currency && info.currency.toUpperCase() !== 'EUR' ? null : price;
     if (!best || (info.price && !best.price)) best = info;
+    if (!own && info.price && pageUrl && isOwnNode(pageUrl, info.url ?? str(p.url), info.sku)) own = info;
   }
-  return best;
+  return own ?? best;
+}
+
+/** Seiten mit mehreren Farbvarianten (XXXLutz, home24): Eintrag mit gleicher Adresse oder Artikelnummer in der Adresse */
+function isOwnNode(pageUrl: string, nodeUrl: string | undefined, sku: string | undefined): boolean {
+  let page: string;
+  try { page = decodeURIComponent(new URL(pageUrl).pathname).replace(/\/$/, '').toLowerCase(); } catch { return false; }
+  if (page.length < 2) return false;
+  if (sku && sku.length >= 6 && page.includes(sku.toLowerCase())) return true;
+  if (!nodeUrl) return false;
+  try { return decodeURIComponent(new URL(nodeUrl, pageUrl).pathname).replace(/\/$/, '').toLowerCase() === page; } catch { return false; }
 }
 
 /** Einfache Meta-Tags (og:title, product:price:amount) als Rückfall */
@@ -143,8 +155,8 @@ export function productFromMeta(html: string): ProductInfo {
   };
 }
 
-export function extractProduct(html: string): ProductInfo | null {
-  const ld = productFromJsonLd(html);
+export function extractProduct(html: string, pageUrl?: string): ProductInfo | null {
+  const ld = productFromJsonLd(html, pageUrl);
   const meta = productFromMeta(html);
   if (ld && ld.price) return { ...meta, ...stripEmpty(ld) };
   if (meta.price) return { ...stripEmpty(ld ?? {}), ...stripEmpty(meta) } as ProductInfo;

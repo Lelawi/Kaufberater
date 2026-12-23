@@ -365,8 +365,12 @@ export async function runEvaluate(opts: { productId?: string } = {}) {
 /** Versand unbekannt (Shop nennt keinen): typische Pauschale nur für den Vergleich ansetzen – so schlägt ein Angebot
  *  ohne Versandangabe eines mit bekanntem Versand nur, wenn es um mehr als die übliche Pauschale günstiger ist */
 export const TYPICAL_SHIPPING = 5.95;
-export function shipPenalty(o: Pick<Offer, 'shipping'>): number {
-  return o.shipping == null ? TYPICAL_SHIPPING : 0;
+/** Möbelhäuser liefern große Teile per Spedition (40–110 €): dort höhere Pauschale ansetzen, solange der Versand unbekannt ist */
+export const TYPICAL_FREIGHT = 59.95;
+const FURNITURE_SHOP = /m(?:ö|oe)bel|xxxlutz|zurbr(?:ü|ue)ggen|home24|segm(?:ü|ue)ller|h(?:ö|oe)ffner|m(?:ö|oe)max|megasb|wohnorama|roller\.de|porta\.de|poco\.de/i;
+export function shipPenalty(o: Pick<Offer, 'shipping'> & { shop?: string | null; price?: number | string }): number {
+  if (o.shipping != null) return 0;
+  return FURNITURE_SHOP.test(o.shop ?? '') && Number(o.price ?? 0) >= 150 ? TYPICAL_FREIGHT : TYPICAL_SHIPPING;
 }
 
 type Cand = { o: Offer; eff: number; sum: number; notes: string; basket?: Basket; raw: number; rawSum: number };

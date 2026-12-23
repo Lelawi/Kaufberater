@@ -32,6 +32,10 @@ Ablauf eines Worker-Durchlaufs (`worker/src/run.ts`):
 - **Saubere Namen** (`util/naming.ts`): eingetippter Name bekommt die Schreibweise der Treffer („lg oled77g6“ → „LG OLED77G6“, Original in `name_original`). Ohne Modellnummer und bei mehreren Produktvarianten fragt die App „Welches Produkt meinst du?“ (`name_suggestions`); abgewählte Varianten werden nicht mehr überwacht Als Variante zählen auch Größen (Compact/Large/groß, Längen in cm). Bemerkt die Tiefenanalyse später gemischte Varianten, setzt sie `discovery_status='pending'` → die Rückfrage erscheint beim nächsten Durchlauf.
 - **Vorschaubild** (`image_url`): og:image/Produktdaten der abgerufenen Seiten (Preisvergleiche bevorzugt).
 
+## Versandkosten
+- Angabe des Shops geht vor. Fehlt sie (typisch bei Möbelhäusern), gilt der am Abfrageziel hinterlegte Betrag `kb_listings.shipping_fallback`.
+- Ist beides unbekannt, wird nur für den Vergleich eine Pauschale angesetzt: 5,95 €, bei Möbelhäusern ab 150 € Warenwert 59,95 € (`evaluate.ts`).
+
 ## Schutzmechanismen
 - **Freischaltung:** Nur Konten in `kb_members` dürfen Produkte/Schnellchecks anlegen (Anmeldung ist mit MarsiHome geteilt). Neues Konto freischalten: `insert into kb_members (user_id) values ('<uuid>')`.
 - **Unplausible Angebote** (`util/plausible.ts`): Miet-/Abo-Shops (Grover …) und Preise < 35 % des Mittelwerts von wenig bekannten Shops fliegen raus; Deals von Import-Marktplätzen (AliExpress …) werden markiert und nicht für Schwellen genutzt.
